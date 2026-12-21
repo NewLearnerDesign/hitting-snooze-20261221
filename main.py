@@ -1,33 +1,49 @@
-#!/usr/bin/env python3
-"""Funniest one-line excuse for hitting snooze.
+"""Snooze-button diplomacy, rendered as a tiny negotiation transcript."""
 
-Judge-first: one sentence, humor first, stands alone with no
-props. Writes entry.txt into the grader output dir when set,
-else next to this file, and prints the line.
-"""
+from dataclasses import dataclass
+from pathlib import Path
 import os
 
-LINE = (
-    "Five more minutes, alarm, and I'll get up like a person, "
-    "not a hostage negotiating with a beep."
-)
+
+@dataclass
+class Offer:
+    minutes: int
+    plea: str
+
+    def render(self) -> str:
+        return f"+{self.minutes} min: {self.plea}"
+
+
+BARGAINING_ROUNDS = [
+    Offer(5, "just five more minutes, I swear on the pillow"),
+    Offer(5, "the blanket has taken a hostage and it is me"),
+    Offer(5, "we can both walk away from this beep like adults"),
+    Offer(5, "my pillow is acting as mediator and it says yes"),
+]
+
+
+def negotiate(rounds):
+    """Escalate politely until the alarm accepts the final terms."""
+    transcript = []
+    total = 0
+    for offer in rounds:
+        total += offer.minutes
+        transcript.append(offer.render())
+    verdict = (
+        f"Settlement reached after {total} minutes of hostage "
+        "negotiating with a beep: I was not lazy, I was in talks, "
+        "and the talks were going great until consciousness returned."
+    )
+    return transcript, verdict
 
 
 def main():
-    out_dir = (os.environ.get("MAKEFUN_OUTPUT_DIR")
-               or os.environ.get("OUTPUT_DIR"))
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-        targets = [os.path.join(out_dir, "entry.txt"),
-                   os.path.join(out_dir, "line.txt")]
-    else:
-        here = os.path.dirname(os.path.abspath(__file__))
-        targets = [os.path.join(here, "entry.txt")]
-    for path in targets:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(LINE + "\n")
-        os.chmod(path, 0o644)
-    print(LINE)
+    rounds, verdict = negotiate(BARGAINING_ROUNDS)
+    excuse = " ".join([*rounds, verdict])
+    destination = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get("OUTPUT_DIR") or ".")
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "entry.txt").write_text(excuse + "\n", encoding="utf-8")
+    print(excuse)
 
 
 if __name__ == "__main__":
